@@ -1,44 +1,32 @@
-name: Daily Auto Post
+name: Daily Auto Post & Rebuild
 
 on:
   schedule:
-    - cron: '0 3 * * *'   # हर दिन सुबह 3:00 UTC (भारत में सुबह 8:30 बजे)
-  workflow_dispatch:
+    - cron: '0 3 * * *'   # हर दिन सुबह 3:00 UTC (भारत में सुबह 8:30 बजे IST)
+  workflow_dispatch:      # मैनुअल टेस्ट के लिए
 
 permissions:
   contents: write
 
 jobs:
-  create-post:
+  auto-post-and-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Create daily markdown post
-        run: |
-          DATE=$(date +%Y-%m-%d)
-          FILE="posts/daily-$DATE.md"
-          echo "---" > "$FILE"
-          echo "title: Daily Update - $DATE" >> "$FILE"
-          echo "date: $DATE" >> "$FILE"
-          echo "labels: daily, 2026" >> "$FILE"
-          echo "description: Daily blog update for $DATE" >> "$FILE"
-          echo "---" >> "$FILE"
-          echo "" >> "$FILE"
-          echo "# Daily Update - $DATE" >> "$FILE"
-          echo "" >> "$FILE"
-          echo "## आज की ट्रैफिक टिप" >> "$FILE"
-          echo "हर पोस्ट के लिए एक कीवर्ड चुनें और 1500+ शब्द लिखें।" >> "$FILE"
-          echo "" >> "$FILE"
-          echo "## आज का मोनेटाइजेशन टिप" >> "$FILE"
-          echo "होमपेज पर बैनर ऐड और पहले दो पैराग्राफ के बाद नेटिव ऐड लगाएं।" >> "$FILE"
-          echo "" >> "$FILE"
-          echo "अंतिम अपडेट: $DATE" >> "$FILE"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-      - name: Commit & push
+      - name: Generate daily post and rebuild HTML
+        run: python build.py --auto
+
+      - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add posts/
-          git diff --quiet && git diff --staged --quiet || git commit -m "Daily post: $DATE"
+          git add -A
+          git diff --quiet && git diff --staged --quiet || git commit -m "Auto-post: $(date +%Y-%m-%d)"
           git push origin main
