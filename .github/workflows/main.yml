@@ -1,0 +1,32 @@
+name: Daily Auto Post & Rebuild
+
+on:
+  schedule:
+    - cron: '0 3 * * *'   # हर दिन सुबह 3:00 UTC (भारत में सुबह 8:30 बजे IST)
+  workflow_dispatch:      # मैनुअल टेस्ट के लिए
+
+permissions:
+  contents: write
+
+jobs:
+  auto-post-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate daily post and rebuild HTML
+        run: python build.py --auto
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --quiet && git diff --staged --quiet || git commit -m "Auto-post: $(date +%Y-%m-%d)"
+          git push origin main
